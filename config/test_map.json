@@ -1,0 +1,16 @@
+{
+  "all_tests": ["matmul", "transformer", "serving"],
+  "run_all": ["mlgate/*", "requirements*.txt", ".github/*", "config/*"],
+  "files": {
+    "mlgate/bench/matmul.py": ["matmul"],
+    "mlgate/bench/transformer.py": ["transformer"],
+    "mlgate/bench/serving.py": ["serving"]
+  },
+  "components": {
+    "jax": ["matmul", "transformer"],
+    "cuda": ["matmul", "transformer", "serving"],
+    "driver": ["matmul", "transformer", "serving"],
+    "firmware": ["matmul", "serving"],
+    "vllm": ["serving"]
+  }
+}

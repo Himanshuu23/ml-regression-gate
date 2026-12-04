@@ -1,0 +1,9 @@
+__pycache__/
+*.pyc
+results.db
+baseline.json
+.pytest_cache/
+.venv/
+demo.db
+demo_baseline.json
+demo_output.txt

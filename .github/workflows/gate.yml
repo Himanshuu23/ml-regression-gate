@@ -1,0 +1,61 @@
+name: perf-gate
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      inject:
+        description: planted regression (extra_matmul, no_jit, extra_layers)
+        required: false
+        default: ""
+
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    env:
+      MLGATE_INJECT: ${{ inputs.inject }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - run: pip install -r requirements.txt
+
+      - run: python -m pytest -q
+
+      - uses: actions/cache@v4
+        with:
+          path: baseline.json
+          key: baseline-${{ runner.os }}-${{ github.run_id }}
+          restore-keys: baseline-${{ runner.os }}-
+
+      - id: select
+        run: |
+          BASE="${{ github.event.pull_request.base.sha || github.event.before }}"
+          echo "tests=$(python -m mlgate select --base "$BASE")" >> "$GITHUB_OUTPUT"
+
+      - name: run benchmarks
+        if: steps.select.outputs.tests != ''
+        run: python -m mlgate run --tests ${{ steps.select.outputs.tests }}
+
+      - name: gate
+        if: steps.select.outputs.tests != ''
+        run: python -m mlgate gate --threshold 25
+
+      - name: update baseline
+        if: github.ref == 'refs/heads/main' && steps.select.outputs.tests != '' && env.MLGATE_INJECT == ''
+        run: python -m mlgate baseline
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: results
+          path: results.db
+          if-no-files-found: ignore
